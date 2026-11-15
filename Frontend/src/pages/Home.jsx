@@ -1,18 +1,19 @@
-import StoreFront from "../assets/store-front.jpeg"
-import StoreDisplay from "../assets/store-display.jpeg"
-import StoreInterior from "../assets/store-interior.jpeg"
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowRight, ShieldCheck, MapPin, Smartphone, SprayCan, Headphones } from 'lucide-react'
+import { ArrowRight, ShieldCheck, Truck, RotateCcw, Lock, Smartphone, SprayCan, Headphones, Play, Star } from 'lucide-react'
 import { api } from '../api'
 import ProductCard from '../components/ProductCard'
 import { WHATSAPP_NUMBER } from '../config'
 
+// IMPORT YOUR NEW HERO IMAGE HERE
+import HeroImage from '../assets/home-hero.png'
+import StoreFront from '../assets/store-front.jpeg' // For the promo banner
+
 const categories = [
-  { key: 'mobile', label: 'Mobile Phones', Icon: Smartphone, desc: 'Original iPhones & Androids with verified IMEI.' },
-  { key: 'headphone', label: 'Accessories', Icon: Headphones, desc: 'High-quality sound and essential mobile accessories.' },
-  { key: 'perfume', label: 'Saif Perfumes', Icon: SprayCan, desc: 'Premium, long-lasting perfumes for every occasion.' },
+  { key: 'mobile', label: 'Smartphones', Icon: Smartphone, desc: 'Latest & Verified Devices' },
+  { key: 'headphone', label: 'Accessories', Icon: Headphones, desc: 'Audio & Essentials' },
+  { key: 'perfume', label: 'Perfumes', Icon: SprayCan, desc: 'Premium Fragrances' },
 ]
 
 export default function Home() {
@@ -20,114 +21,164 @@ export default function Home() {
 
   useEffect(() => {
     api.getProducts({ inStock: 'true' }).then((items) => {
-      setProducts([...items].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 4))
+      setProducts([...items].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 8))
     }).catch(() => {})
   }, [])
 
   return (
-    <div className="bg-gray-50">
+    <div className="bg-base">
       
-      {/* HERO */}
-      <section className="relative h-[90vh] min-h-[600px] w-full overflow-hidden">
-        <div className="absolute inset-0">
-          <img src={StoreFront} alt="Saif Mobile Storefront" className="h-full w-full object-cover object-center" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent"></div>
+      {/* FULL WIDTH HERO SECTION */}
+      <section className="relative w-full min-h-[300px] sm:min-h-[400px] lg:min-h-[420px] flex items-center bg-dark overflow-hidden py-10 lg:py-0">
+        
+        {/* Background Image */}
+        <div className="absolute inset-0 z-0">
+          <img 
+            src={HeroImage} 
+            alt="Saif Mobile Hero" 
+            className="w-full h-full object-cover object-center lg:object-[70%_center]" 
+          />
+          {/* Gradient Overlay: Dark on left to fade out on right so text is readable */}
+          <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/80 lg:via-black/70 to-transparent"></div>
+          <div className="absolute inset-0 bg-gradient-to-t from-dark/90 via-transparent to-transparent lg:hidden"></div>
         </div>
 
-        <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-center px-5 sm:px-8 lg:px-12">
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }} 
-            animate={{ opacity: 1, y: 0 }} 
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="max-w-2xl"
-          >
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#f3d87b] text-xs font-bold backdrop-blur-md mb-6">
-              <ShieldCheck className="h-4 w-4" /> 100% Original Guarantee
-            </div>
-            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold leading-[1.05] text-white tracking-tight">
-              The Name of <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#f3d87b] to-[#d4af37]">
-                Trust & Quality.
-              </span>
-            </h1>
-            <p className="mt-6 text-lg text-gray-200 leading-relaxed max-w-lg">
-              Premium smartphones, exclusive perfumes, and high-end audio. Visit our store in Bannu or order directly via WhatsApp.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link to="/shop" className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-brand transition-all hover:bg-gray-100 shadow-[0_0_20px_rgba(255,255,255,0.3)]">
-                Explore Collection <ArrowRight className="h-4 w-4" />
-              </Link>
-              {WHATSAPP_NUMBER && (
-                <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-white/30 px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-white/10 hover:border-white">
-                  Chat on WhatsApp
-                </a>
-              )}
-            </div>
-          </motion.div>
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
+          <div className="max-w-2xl">
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }} 
+              animate={{ opacity: 1, y: 0 }} 
+              transition={{ duration: 0.8 }}
+            >
+              <h1 className="text-3xl sm:text-4xl lg:text-6xl font-extrabold leading-[1.1] text-white tracking-tight font-display">
+                Better Gear.<br/>
+                <span className="text-brand">Bigger Possibilities.</span>
+              </h1>
+              
+              <p className="mt-2.5 sm:mt-3 text-xs sm:text-sm lg:text-base text-gray-300 leading-relaxed max-w-md">
+                From cases to chargers, find everything you need to keep your phone safe, powered and stylish.
+              </p>
+              
+              <div className="mt-5 sm:mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3">
+                <Link to="/shop" className="btn-primary !py-2.5 !px-5 !text-xs sm:!text-sm !rounded-lg">
+                  Shop Now <ArrowRight className="h-4 w-4" />
+                </Link>
+                <button className="inline-flex items-center justify-center gap-2 rounded-lg border-2 border-gray-500/50 bg-white/5 backdrop-blur-sm px-4 py-2.5 text-xs sm:text-sm font-bold text-white transition-all hover:bg-white/10 hover:border-white">
+                  <Play className="h-3.5 w-3.5 fill-white" /> Watch Video
+                </button>
+              </div>
+            </motion.div>
+          </div>
         </div>
       </section>
 
-      {/* CATEGORIES */}
-      <section className="py-20 bg-white border-y border-gray-200">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="text-2xl font-bold text-gray-900">What are you looking for?</h2>
+{/* TRUST BADGES BAR */}
+<section className="bg-dark border-y border-dark-border py-6 overflow-hidden">
+  <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    
+    {/* Infinite Marquee for Mobile and Desktop */}
+    <div className="flex overflow-hidden w-full relative">
+      {/* Optional gradient fade masks on left and right edges for a cleaner look */}
+      <div className="absolute left-0 top-0 bottom-0 w-12 bg-gradient-to-r from-dark to-transparent z-10 pointer-events-none lg:block hidden"></div>
+      <div className="absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-dark to-transparent z-10 pointer-events-none lg:block hidden"></div>
+
+      <motion.div
+        className="flex gap-12 shrink-0 min-w-full items-center"
+        animate={{ x: ["0%", "-50%"] }}
+        transition={{
+          repeat: Infinity,
+          ease: "linear",
+          duration: 25, // Adjust speed here (lower = faster, higher = slower)
+        }}
+      >
+        {/* Render items twice to create a seamless infinite loop */}
+        {[
+          { icon: ShieldCheck, title: 'Premium Quality', sub: 'Top Brands & Best Materials' },
+          { icon: Truck, title: 'Fast & Free Shipping', sub: 'All Over Pakistan' },
+          { icon: RotateCcw, title: 'Easy Returns', sub: '30 Days Hassle-Free' },
+          { icon: Lock, title: 'Secure Payments', sub: '100% Safe Checkout' },
+          { icon: ShieldCheck, title: 'Premium Quality', sub: 'Top Brands & Best Materials' },
+          { icon: Truck, title: 'Fast & Free Shipping', sub: 'All Over Pakistan' },
+          { icon: RotateCcw, title: 'Easy Returns', sub: '30 Days Hassle-Free' },
+          { icon: Lock, title: 'Secure Payments', sub: '100% Safe Checkout' },
+        ].map((item, i) => (
+          <div key={i} className="flex items-center gap-4 shrink-0 pr-8">
+            <div className="h-10 w-10 rounded-full bg-dark-surface flex items-center justify-center shrink-0 border border-dark-border">
+              <item.icon className="h-5 w-5 text-brand" />
+            </div>
+            <div>
+              <h4 className="text-white text-sm font-bold whitespace-nowrap">{item.title}</h4>
+              <p className="text-gray-400 text-xs whitespace-nowrap">{item.sub}</p>
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-4 md:gap-6 lg:grid-cols-3">
+        ))}
+      </motion.div>
+    </div>
+
+  </div>
+</section>
+
+      {/* CATEGORIES SECTION */}
+      <section className="py-12 sm:py-20 bg-white">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-text-primary font-display">Shop by Category</h2>
+            <p className="mt-2 sm:mt-3 text-sm sm:text-base text-text-secondary">Find the perfect device or fragrance for your lifestyle.</p>
+          </div>
+          
+          <div className="grid grid-cols-3 gap-3 sm:gap-6">
             {categories.map((c) => (
-              <Link key={c.key} to={`/shop?category=${c.key}`} className="group p-5 md:p-8 flex flex-col items-center text-center bg-gray-50 rounded-2xl border border-gray-200 transition-all duration-300 hover:border-brand/30 hover:shadow-md">
-                <div className="h-8 w-8 md:h-16 md:w-16 rounded-2xl bg-[#fdf8e8] text-[#d4af37] flex items-center justify-center mb-4 md:mb-6 group-hover:scale-110 transition-transform">
-                  <c.Icon className="h-6 w-6 md:h-8 md:w-8" />
+              <Link key={c.key} to={`/shop?category=${c.key}`} className="group bg-white p-3 sm:p-8 rounded-xl sm:rounded-2xl border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-xl hover:border-brand/30 transition-all duration-300 flex flex-col items-center text-center">
+                <div className="h-12 w-12 sm:h-20 sm:w-20 rounded-xl sm:rounded-2xl bg-brand/5 text-brand flex items-center justify-center mb-3 sm:mb-6 group-hover:scale-110 group-hover:bg-brand group-hover:text-white transition-all duration-300">
+                  <c.Icon className="h-6 w-6 sm:h-10 sm:w-10" />
                 </div>
-                <h3 className="text-xs md:text-xl font-bold text-gray-900">{c.label}</h3>
-                <p className="mt-2 text-xs md:text-sm text-gray-600 leading-relaxed hidden sm:block">{c.desc}</p>
+                <h3 className="text-xs sm:text-xl font-bold text-text-primary group-hover:text-brand transition-colors line-clamp-1">{c.label}</h3>
+                <p className="text-[10px] sm:text-sm text-gray-500 mt-1 sm:mt-2 hidden sm:block">{c.desc}</p>
               </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* STORE SHOWCASE */}
-      <section className="py-20 bg-gray-50">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div className="grid grid-cols-2 gap-4">
-              <img src={StoreDisplay} alt="Phones" className="rounded-2xl object-cover h-64 w-full shadow-lg" />
-              <img src={StoreInterior} alt="Store Interior" className="rounded-2xl object-cover h-64 w-full shadow-lg mt-8" />
+      {/* PROMO BANNER */}
+      <section className="py-4 sm:py-8 bg-base">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="bg-dark rounded-xl sm:rounded-3xl overflow-hidden relative p-5 sm:p-8 md:p-10 flex flex-col md:flex-row items-center justify-between border border-dark-border shadow-xl">
+            <div className="absolute top-0 right-0 w-[200px] h-[200px] bg-brand/20 blur-[60px] rounded-full translate-x-1/3 -translate-y-1/3"></div>
+            
+            <div className="relative z-10 text-center md:text-left mb-4 md:mb-0">
+              <span className="text-brand font-bold text-[10px] sm:text-sm tracking-widest uppercase mb-1 block">Limited Time Offer</span>
+              <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white leading-tight font-display">
+                Up to <span className="text-brand">40% Off</span> Top Accessories
+              </h2>
+              <div className="mt-3 sm:mt-6">
+                <Link to="/shop" className="btn-primary !py-2 !px-5 !text-xs sm:!text-sm !rounded-lg inline-flex items-center gap-1.5">
+                  Grab the Deal <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             </div>
-            <div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-6">Visit Our Physical Store</h2>
-              <p className="text-gray-600 leading-relaxed mb-6">
-                We aren't just an online shop. We have a fully stocked physical store where you can inspect devices, test fragrances, and get expert advice in person.
-              </p>
-              <ul className="space-y-4 mb-8">
-                <li className="flex items-center gap-3 text-gray-900 font-medium">
-                  <div className="h-10 w-10 rounded-full bg-brand/10 text-brand flex items-center justify-center shrink-0"><MapPin className="h-5 w-5" /></div>
-                  Main Bazar, Bannu, Khyber Pakhtunkhwa
-                </li>
-              </ul>
-              <a href="https://maps.app.goo.gl/Qf7RCLuaCVqfauZV7" target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-brand-hover">
-                Get Directions
-              </a>
+            
+            <div className="relative z-10 hidden md:block">
+               <img src={StoreFront} alt="Promo" className="h-40 w-56 object-cover rounded-xl border-4 border-dark-surface shadow-2xl rotate-3 hover:rotate-0 transition-transform duration-300" />
             </div>
           </div>
         </div>
       </section>
 
       {/* NEW ARRIVALS */}
-      <section className="py-20 bg-white border-t border-gray-200">
-        <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-          <div className="flex items-end justify-between mb-10">
+      <section className="py-20 bg-white border-t border-gray-100">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
             <div>
-              <h2 className="text-3xl font-bold text-gray-900">Latest Arrivals</h2>
-              <p className="text-gray-600 mt-2">Fresh stock added recently.</p>
+              <h2 className="text-3xl font-extrabold text-text-primary font-display">Top Picks for You</h2>
+              <p className="text-text-secondary mt-2">Handpicked items loved by our customers.</p>
             </div>
-            <Link to="/shop" className="hidden sm:flex items-center gap-1 text-sm font-bold text-brand hover:text-brand-hover">
+            <Link to="/shop" className="inline-flex items-center justify-center gap-1 rounded-full border border-gray-200 px-5 py-2 text-sm font-bold text-gray-700 hover:bg-brand hover:text-white hover:border-brand transition-colors">
               View All <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
           
-          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
             {products.map((p) => <ProductCard key={p._id} product={p} />)}
           </div>
         </div>

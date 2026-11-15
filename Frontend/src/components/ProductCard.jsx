@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ImageOff, Heart } from 'lucide-react'
+import { ImageOff, Heart, ShoppingCart, Star } from 'lucide-react'
 import { CURRENCY } from '../config'
 import { isFavorite, toggleFavorite } from '../utils/favorites'
-
-const labels = { mobile: 'Mobile', perfume: 'Perfume', headphone: 'Audio' }
 
 export default function ProductCard({ product }) {
   const [imgError, setImgError] = useState(false)
@@ -18,53 +16,63 @@ export default function ProductCard({ product }) {
 
   const handleFav = (e) => {
     e.preventDefault()
-    e.stopPropagation()
-    const newState = toggleFavorite(product._id)
-    setFav(newState)
+    setFav(toggleFavorite(product._id))
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4 }}>
-      <Link to={`/item/${product._id}`} className="card group flex flex-col h-full rounded-xl overflow-hidden relative">
+    <motion.div initial={{ opacity: 0, y: 15 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.3 }}>
+      <Link to={`/item/${product._id}`} className="group flex flex-col h-full bg-white rounded-2xl p-3 sm:p-4 border border-gray-100 hover:border-gray-200 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)] transition-all relative">
         
         {/* Heart Icon */}
         <button 
           onClick={handleFav}
-          className="absolute top-2 right-2 sm:top-3 sm:right-3 z-10 p-1.5 sm:p-2 bg-white/90 backdrop-blur-md rounded-full shadow-sm hover:scale-110 transition-transform"
+          className="absolute top-3 right-3 z-10 p-2 bg-white/80 backdrop-blur rounded-full shadow-sm hover:scale-110 transition-transform"
         >
-          <Heart className={`h-4 w-4 sm:h-5 sm:w-5 ${fav ? 'fill-red-500 text-red-500' : 'text-gray-400'}`} />
+          <Heart className={`h-4 w-4 ${fav ? 'fill-brand text-brand' : 'text-gray-400'}`} />
         </button>
 
-        <div className="relative aspect-square sm:aspect-[4/5] overflow-hidden bg-gray-50 flex items-center justify-center">
+        {/* Image Area */}
+        <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-gray-50 flex items-center justify-center mb-4">
           {displayImage && !imgError ? (
             <img 
               src={displayImage} 
               alt={product.name} 
-              className="h-full w-full object-cover transition duration-500 group-hover:scale-105" 
+              className="h-full w-full object-cover transition duration-500 group-hover:scale-110" 
               onError={() => setImgError(true)}
             />
           ) : (
-            <ImageOff className="h-8 w-8 sm:h-12 sm:w-12 text-gray-300" />
+            <ImageOff className="h-10 w-10 text-gray-300" />
           )}
-          <span className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 bg-white/90 backdrop-blur-md px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-bold text-brand shadow-sm">
-            {labels[product.category] || product.category}
-          </span>
+          {product.stock < 1 && (
+            <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center">
+              <span className="bg-dark text-white text-xs font-bold px-3 py-1 rounded-full">Sold Out</span>
+            </div>
+          )}
         </div>
         
-        <div className="p-2.5 sm:p-4 flex flex-col flex-1 border-t border-border">
-          <h3 className="font-bold text-text-primary text-xs sm:text-base line-clamp-1 leading-tight">{product.name}</h3>
-          {product.color && <p className="text-[10px] sm:text-xs text-text-secondary mt-0.5">{product.color}</p>}
+        {/* Content Area */}
+        <div className="flex flex-col flex-1">
+          <div className="flex items-center gap-1 mb-1">
+            {/* Fake Stars for UI matching */}
+            {[1,2,3,4,5].map(s => <Star key={s} className="h-3 w-3 fill-yellow-400 text-yellow-400" />)}
+            <span className="text-[10px] text-gray-400 ml-1">(4.8)</span>
+          </div>
           
-          <div className="mt-auto pt-3 flex flex-col gap-1.5 sm:gap-2">
-            <span className="text-sm sm:text-lg font-extrabold text-brand">
-              {CURRENCY} {Number(product.listedPrice).toLocaleString()}
-            </span>
-            <span className={`text-[9px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded w-fit ${product.stock > 0 ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
-              {product.stock > 0 ? 'In Stock' : 'Sold Out'}
-            </span>
+          <h3 className="font-bold text-text-primary text-sm sm:text-base line-clamp-1 leading-tight mb-1">{product.name}</h3>
+          <p className="text-xs text-gray-500 mb-3">{product.color || 'Standard'}</p>
+          
+          <div className="mt-auto flex items-end justify-between">
+            <div>
+              <span className="text-lg font-extrabold text-brand">
+                {CURRENCY} {Number(product.listedPrice).toLocaleString()}
+              </span>
+            </div>
+            
+            <button className="h-8 w-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-brand hover:text-white transition-colors">
+              <ShoppingCart className="h-4 w-4" />
+            </button>
           </div>
         </div>
-
       </Link>
     </motion.div>
   )
