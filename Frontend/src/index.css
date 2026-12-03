@@ -1,95 +1,131 @@
 @import "tailwindcss";
+@import "./styles/site.css";
 
+/* ==========================================================================
+   DESIGN TOKENS
+   A warm, ink-and-ivory palette built around the Cosmic Orange of the hero phone.
+   `brand` is a deeper orange tuned so white text passes AA on it; `glow` is the
+   bright orange used only for light-on-dark accents and the 3D scene.
+   ========================================================================== */
 @theme {
-  /* Brand Colors */
-  --color-brand: #FF6600;
-  --color-brand-hover: #E65C00;
-  
-  /* Dark Theme Colors */
-  --color-dark: #0A0A0A;
-  --color-dark-surface: #1A1A1A;
-  --color-dark-border: #2A2A2A;
+  --color-brand: #c94a06;
+  --color-brand-hover: #a93d03;
+  --color-glow: #ff6a1a;
+  --color-glow-soft: #ff8a4c;
 
-  /* Backgrounds */
-  --color-base: #F3F4F6;
-  --color-surface: #ffffff;
-  --color-surface-hover: #F9FAFB;
+  --color-dark: #0c0a09;
+  --color-dark-surface: #16130f;
+  --color-dark-border: #2b2620;
 
-  /* Text Colors */
-  --color-text-primary: #111827;
-  --color-text-secondary: #4b5563;
-  --color-text-muted: #9ca3af;
-  --color-text-light: #ffffff;
-  --color-text-light-muted: #9CA3AF;
+  --color-base: #f4efe6;
+  --color-sand: #e9dfce;
+  --color-surface: #fffdf9;
+  --color-surface-hover: #f8f3ea;
 
-  /* Status */
-  --color-success: #10B981;
-  --color-danger: #EF4444;
+  --color-text-primary: #17130e;
+  --color-text-secondary: #554d42;
+  --color-text-muted: #6f6657;
+  --color-text-light: #f6f1e8;
+  --color-text-light-muted: #b3aa9b;
 
-  /* Borders */
-  --color-border: #E5E7EB;
+  --color-gold: #a8741f;
+  --color-success: #12805a;
+  --color-danger: #d13838;
+  --color-border: #e6dfd2;
 
-  /* Fonts */
-  --font-sans: "Inter", system-ui, sans-serif;
-  --font-display: "Montserrat", system-ui, sans-serif;
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Bricolage Grotesque", "Geist", system-ui, sans-serif;
 }
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
-  }
+  html { scroll-behavior: auto; -webkit-text-size-adjust: 100%; }
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
 
   body {
     background-color: var(--color-base);
     color: var(--color-text-secondary);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
     color: var(--color-text-primary);
-    font-weight: 800;
-    letter-spacing: -0.025em;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible { outline: 2px solid var(--color-glow); outline-offset: 3px; border-radius: 6px; }
+  ::selection { background: var(--color-glow); color: #17130e; }
+
+  @keyframes skeleton-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   }
 }
 
 @layer components {
-  /* Layout */
-  .page-container { @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-20; }
-  .page-title { @apply text-3xl sm:text-4xl font-extrabold text-text-primary; }
-  .page-subtitle { @apply text-base text-text-secondary mt-3 max-w-2xl; }
+  /* ---- layout helpers (also used by admin pages) ---- */
+  .page-container { @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12; }
+  .page-title { @apply text-2xl sm:text-3xl font-bold text-text-primary; }
+  .page-subtitle { @apply text-sm sm:text-base text-text-secondary mt-2 max-w-2xl; }
 
-  /* Navbar */
-  .navbar { @apply sticky top-0 z-50 bg-dark text-text-light shadow-lg transition-all duration-300; }
-  .nav-link { @apply text-sm font-semibold text-gray-300 hover:text-white transition-colors; }
-  .nav-link-active { @apply text-sm font-bold text-white relative; }
-  .nav-link-active::after { @apply content-[''] absolute -bottom-1 left-0 w-full h-0.5 bg-brand rounded-full; }
+  .card { @apply rounded-2xl border border-border bg-surface overflow-hidden transition-shadow duration-300; }
+  .card:hover { box-shadow: 0 14px 36px -18px rgba(60, 35, 10, 0.28); }
 
-  /* Cards */
-  .card {
-    @apply rounded-2xl border border-border bg-surface overflow-hidden transition-all duration-300;
-  }
-  .card:hover { @apply shadow-xl border-gray-200; }
-
-  /* Buttons */
+  /* ---- buttons ---- */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-bold text-white transition-all duration-200 hover:bg-brand-hover active:scale-[0.98] shadow-md shadow-brand/20;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-brand-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed;
+    box-shadow: 0 8px 22px -10px rgba(201, 74, 6, 0.65);
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-gray-200 bg-white px-6 py-3 text-sm font-bold text-gray-800 transition-all hover:border-gray-300 hover:bg-gray-50 active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-6 py-3 text-sm font-semibold text-text-primary transition-all hover:border-text-muted hover:bg-surface-hover active:scale-[0.98] disabled:opacity-60;
   }
   .btn-dark {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-dark px-6 py-3 text-sm font-bold text-white transition-all duration-200 hover:bg-black active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-dark px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-black active:scale-[0.98];
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-danger px-4 py-2 text-sm font-semibold text-white transition-all hover:brightness-90 active:scale-[0.98] disabled:opacity-60;
   }
 
-  /* Forms */
+  /* ---- forms ---- */
   .input-field {
-    @apply w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-brand focus:ring-2 focus:ring-brand/20;
+    @apply w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-text-primary outline-none transition placeholder:text-text-muted/70 focus:border-brand focus:ring-2 focus:ring-brand/20;
   }
-  .input-label { @apply mb-2 block text-xs font-bold uppercase tracking-wider text-gray-600; }
+  .input-label { @apply mb-2 block text-xs font-semibold uppercase tracking-wider text-text-secondary; }
 
-  /* Modals */
-  .modal-overlay { @apply fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm; }
-  .modal-container { @apply max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-6 shadow-2xl; }
+  /* ---- modals ---- */
+  .modal-overlay { @apply fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm; animation: fade-in 0.18s ease-out; }
+  .modal-container { @apply max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-2xl; animation: pop-in 0.22s cubic-bezier(.2,.8,.2,1); }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+  /* ---- badges & tables (these classes were used by the admin pages but never defined) ---- */
+  .badge-success { @apply inline-flex items-center rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-semibold capitalize text-success whitespace-nowrap; }
+  .badge-danger { @apply inline-flex items-center rounded-full bg-danger/10 px-2.5 py-0.5 text-xs font-semibold capitalize text-danger whitespace-nowrap; }
+  .data-table th { @apply text-text-secondary; }
+
+  /* ---- skeleton ---- */
+  .skeleton {
+    background: linear-gradient(90deg, #efe8da 0%, #e3d9c6 50%, #efe8da 100%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  }
+
+  /* ---- toasts ---- */
+  .toast-region { position: fixed; z-index: 300; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: 0.6rem; width: min(24rem, calc(100vw - 2rem)); pointer-events: none; }
+  .toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.85rem 0.9rem; border-radius: 0.9rem; background: var(--color-dark); color: var(--color-text-light); border: 1px solid var(--color-dark-border); box-shadow: 0 18px 40px -16px rgba(0,0,0,0.55); }
+  .toast__icon { width: 1.15rem; height: 1.15rem; margin-top: 0.1rem; flex: none; }
+  .toast--success .toast__icon { color: #4ade9d; }
+  .toast--error .toast__icon { color: #ff7a6b; }
+  .toast--info .toast__icon { color: var(--color-glow-soft); }
+  .toast__msg { flex: 1; font-size: 0.875rem; line-height: 1.45; white-space: pre-line; }
+  .toast__close { flex: none; border-radius: 0.4rem; padding: 0.15rem; color: var(--color-text-light-muted); }
+  .toast__close:hover { color: #fff; background: rgba(255,255,255,0.1); }
+
+  /* ---- pagination (admin tables) ---- */
+  .pager { @apply flex items-center justify-between border-t border-border bg-surface px-4 py-3 sm:px-6 rounded-b-xl; }
 }

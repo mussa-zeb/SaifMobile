@@ -13,4 +13,6 @@ const PurchaseSchema = new mongoose.Schema(
   { timestamps: true }
 )
 
+PurchaseSchema.index({ date: -1 })
+
 export default mongoose.models.Purchase || mongoose.model('Purchase', PurchaseSchema)

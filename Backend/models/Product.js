@@ -28,4 +28,7 @@ const ProductSchema = new mongoose.Schema(
   { timestamps: true }
 )
 
+ProductSchema.index({ category: 1, purchaseDate: -1 })
+ProductSchema.index({ stock: 1 })
+
 export default mongoose.models.Product || mongoose.model('Product', ProductSchema)

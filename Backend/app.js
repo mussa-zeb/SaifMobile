@@ -6,17 +6,28 @@ import authRouter from './routes/auth.js'
 import productsRouter from './routes/products.js'
 import salesRouter from './routes/sales.js'
 import dashboardRouter from './routes/dashboard.js'
+import { securityHeaders } from './lib/security.js'
 
 const app = express()
+const isProd = process.env.NODE_ENV === 'production'
+
+app.disable('x-powered-by')
+// Needed so req.ip is the real client IP behind Vercel / reverse proxies (rate limiting).
+app.set('trust proxy', 1)
+app.use(securityHeaders)
 
 const allowedOrigins = (process.env.CORS_ORIGIN || '').split(',').map((s) => s.trim()).filter(Boolean)
+if (isProd && allowedOrigins.length === 0) {
+  console.warn('⚠️  CORS_ORIGIN is not set: any website can call this API from a browser. Set it to your frontend URL(s).')
+}
 app.use(
   cors({
     origin: allowedOrigins.length > 0 ? allowedOrigins : true,
     credentials: true,
   })
 )
-app.use(express.json({ limit: '10mb' }))
+// Checkout/return payloads are small JSON; images go through multer, not here.
+app.use(express.json({ limit: '1mb' }))
 
 // DB Connection Middleware
 app.use(async (req, res, next) => {
@@ -48,6 +59,14 @@ app.use((err, req, res, _next) => {
   let statusCode = err.status || 500
   let message = err.message || 'An unexpected server error occurred.'
 
+  // Multer upload problems are client errors
+  if (err.name === 'MulterError') {
+    statusCode = 400
+    message = err.code === 'LIMIT_FILE_SIZE' ? 'Each image must be 5 MB or smaller.'
+      : err.code === 'LIMIT_UNEXPECTED_FILE' ? 'You can upload up to 6 images.'
+      : `Upload error: ${err.message}`
+  }
+
   // 1. Handle Mongoose Validation Errors (e.g., missing required fields, wrong number types)
   if (err.name === 'ValidationError') {
     statusCode = 400
@@ -73,6 +92,9 @@ app.use((err, req, res, _next) => {
     statusCode = 401
     message = 'Authentication failed. Please log in again.'
   }
+
+  // Never leak internal error text for unexpected 5xx errors in production
+  if (isProd && statusCode >= 500) message = 'An unexpected server error occurred.'
 
   // Send the final clean message to the frontend
   res.status(statusCode).json({ message })

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Trash2, ShoppingCart, X, ImageOff, ShoppingBag, Search, Pencil, Battery } from 'lucide-react'
+import { Trash2, ShoppingCart, ImageOff, ShoppingBag, Search, Pencil, Battery } from 'lucide-react'
 import { api } from '../../api'
 import { CURRENCY } from '../../config'
 import Pagination from '../../components/Pagination'
+import Modal from '../../components/ui/Modal'
+import { useToast } from '../../components/ui/Feedback'
 
 const CATEGORIES = [
   { value: 'mobile', label: 'Mobiles' },
@@ -19,21 +21,8 @@ const emptyForm = {
   purchaseDate: new Date().toISOString().split('T')[0], comments: '', description: '',
 }
 
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="modal-overlay">
-      <div className="modal-container max-w-lg">
-        <div className="mb-5 flex items-center justify-between">
-          <h3 className="text-lg font-bold text-text-primary">{title}</h3>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 text-text-muted hover:bg-gray-100"><X className="h-5 w-5" /></button>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
-}
-
 export default function Products() {
+  const toast = useToast()
   const [category, setCategory] = useState('mobile')
   const [search, setSearch] = useState('')
   const [products, setProducts] = useState([])
@@ -61,6 +50,7 @@ export default function Products() {
       .finally(() => setLoading(false))
   }
   
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   useEffect(() => { setCurrentPage(1); load() }, [category, search])
 
   const indexOfLastItem = currentPage * itemsPerPage
@@ -70,12 +60,12 @@ export default function Products() {
 
   function addToCart(product, e) {
     if (e) e.stopPropagation()
-    if (product.stock < 1) return alert('This item is out of stock!')
+    if (product.stock < 1) return toast.error('This item is out of stock!')
     
     const existing = cart.find(c => c.productId === product._id)
     if (existing) {
-      if (product.category === 'mobile') return alert('Mobile already in cart')
-      if (existing.quantity >= product.stock) return alert('Not enough stock available')
+      if (product.category === 'mobile') return toast.info('Mobile already in cart')
+      if (existing.quantity >= product.stock) return toast.error('Not enough stock available')
       setCart(cart.map(c => c.productId === product._id ? { ...c, quantity: c.quantity + 1 } : c))
     } else {
       setCart([...cart, { productId: product._id, productName: product.name, category: product.category, costPrice: product.costPrice, sellPrice: product.listedPrice, quantity: 1, maxStock: product.stock, imei1: product.imei1, imei2: product.imei2, ptaStatus: product.ptaStatus, batteryHealth: product.batteryHealth }])
@@ -83,15 +73,16 @@ export default function Products() {
   }
 
   function removeFromCart(productId) { setCart(cart.filter(c => c.productId !== productId)) }
-  function updateCartQty(id, qty) { const num = Number(qty); if (num < 1) return; const item = cart.find(c => c.productId === id); if (num > item.maxStock) return alert('Not enough stock available'); setCart(cart.map(c => c.productId === id ? { ...c, quantity: num } : c)) }
+  function updateCartQty(id, qty) { const num = Number(qty); if (num < 1) return; const item = cart.find(c => c.productId === id); if (num > item.maxStock) return toast.error('Not enough stock available'); setCart(cart.map(c => c.productId === id ? { ...c, quantity: num } : c)) }
   function updateCartPrice(id, price) { setCart(cart.map(c => c.productId === id ? { ...c, sellPrice: Number(price) } : c)) }
 
   async function handleCheckout(e) {
     e.preventDefault(); setSaving(true)
     try {
       await api.checkoutSale({ items: cart, customer: { name: sellForm.customerName, number: sellForm.customerNumber, cnic: sellForm.customerCnic, address: sellForm.customerAddress }, comments: sellForm.comments, date: sellForm.date })
-      setModal(null); setCart([]); setSellForm(emptySell); load()
-    } catch (err) { alert(`Failed to complete sale:\n\n${err.message}`); setSaving(false) }
+      setModal(null); setCart([]); setSellForm(emptySell); setSaving(false); load()
+      toast.success('Sale completed. Stock updated.')
+    } catch (err) { toast.error(`Failed to complete sale: ${err.message}`); setSaving(false) }
   }
 
   function openDetails(product) {
@@ -120,8 +111,9 @@ export default function Products() {
       Object.entries(editForm).forEach(([k, v]) => fd.append(k, v))
       if (imageFiles.length > 0) Array.from(imageFiles).forEach(file => fd.append('images', file))
       await api.updateProduct(editingProduct._id || editingProduct.id, fd)
-      setModal(null); setSelectedProduct(null); load()
-    } catch (err) { alert(`Failed to update product:\n\n${err.message}`); setSaving(false) }
+      setModal(null); setSelectedProduct(null); setSaving(false); load()
+      toast.success('Product updated.')
+    } catch (err) { toast.error(`Failed to update product: ${err.message}`); setSaving(false) }
   }
 
   const cartTotal = cart.reduce((sum, item) => sum + (item.sellPrice * item.quantity), 0)
@@ -160,16 +152,16 @@ export default function Products() {
 
       <div className="mb-6 w-full max-w-md">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by Name, IMEI, Color..." className="w-full rounded-xl border border-border pl-10 pr-4 py-2 text-sm outline-none focus:border-brand bg-white" />
         </div>
       </div>
 
-      {error && <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600 font-bold">{error}</p>}
+      {error && <p role="alert" className="mb-4 rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger font-semibold">{error}</p>}
 
       <div className="hidden md:block card overflow-x-auto bg-white rounded-xl border border-border">
         <table className="w-full text-left text-sm min-w-[800px]">
-          <thead className="bg-gray-50 border-b border-border text-xs uppercase text-text-muted">
+          <thead className="bg-surface-hover border-b border-border text-xs uppercase text-text-muted">
             <tr>
               <th className="px-4 py-3">Product</th><th className="px-4 py-3">Details</th>
               <th className="px-4 py-3">Price</th><th className="px-4 py-3">Stock</th><th className="px-4 py-3 text-right">Action</th>
@@ -179,10 +171,10 @@ export default function Products() {
             {loading && <tr><td colSpan={5} className="text-center py-10">Loading...</td></tr>}
             {!loading && products.length === 0 && <tr><td colSpan={5} className="text-center py-10 text-text-muted">No products found.</td></tr>}
             {!loading && currentProducts.map((p) => (
-              <tr key={p._id} onClick={() => openDetails(p)} className="hover:bg-gray-50 cursor-pointer transition-colors">
+              <tr key={p._id} onClick={() => openDetails(p)} className="hover:bg-surface-hover cursor-pointer transition-colors">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-gray-100 border border-border shrink-0">
+                    <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-sand border border-border shrink-0">
                       {renderImage(p)}
                     </div>
                     <div><div className="font-bold text-text-primary">{p.name}</div><div className="text-xs text-text-muted">{p.color || '—'}</div></div>
@@ -199,7 +191,7 @@ export default function Products() {
                   {p.batteryHealth && <div className="text-success font-bold mt-0.5">Battery Health: {p.batteryHealth}</div>}
                 </td>
                 <td className="px-4 py-3 font-bold text-text-primary">{CURRENCY} {Number(p.listedPrice).toLocaleString()}</td>
-                <td className="px-4 py-3"><span className={`inline-flex rounded-md px-2 py-1 text-xs font-bold ${p.stock > 0 ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>{p.stock}</span></td>
+                <td className="px-4 py-3"><span className={`inline-flex rounded-md px-2 py-1 text-xs font-bold ${p.stock > 0 ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>{p.stock}</span></td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end">
                     <button onClick={(e) => addToCart(p, e)} disabled={p.stock < 1} className={`inline-flex items-center gap-1 rounded-lg border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand hover:bg-brand hover:text-white transition ${p.stock < 1 ? 'opacity-50 cursor-not-allowed' : ''}`}>
@@ -219,12 +211,12 @@ export default function Products() {
           <div key={p._id} onClick={() => openDetails(p)} className="bg-white rounded-xl border border-border p-4 flex flex-col gap-3 cursor-pointer hover:border-brand transition-colors">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg bg-gray-50 border border-border shrink-0">
+                <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg bg-surface-hover border border-border shrink-0">
                   {renderImage(p)}
                 </div>
                 <div><h3 className="font-bold text-text-primary text-base leading-tight">{p.name}</h3><p className="text-xs text-text-secondary mt-0.5">{p.color || '—'}</p></div>
               </div>
-              <span className={`inline-flex rounded-md px-2 py-1 text-xs font-bold ${p.stock > 0 ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>{p.stock}</span>
+              <span className={`inline-flex rounded-md px-2 py-1 text-xs font-bold ${p.stock > 0 ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>{p.stock}</span>
             </div>
             {p.category === 'mobile' && (
               <div className="text-xs text-text-secondary border-t border-border pt-2">
@@ -257,7 +249,7 @@ export default function Products() {
         <Modal title="Product Details" onClose={() => setModal(null)}>
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <div className="h-16 w-16 shrink-0 rounded-xl border border-border bg-gray-50 overflow-hidden flex items-center justify-center">
+              <div className="h-16 w-16 shrink-0 rounded-xl border border-border bg-surface-hover overflow-hidden flex items-center justify-center">
                 {renderImage(selectedProduct)}
               </div>
               <div>
@@ -267,7 +259,7 @@ export default function Products() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 bg-gray-50 p-2.5 rounded-xl border border-border text-xs">
+            <div className="grid grid-cols-2 gap-2 bg-surface-hover p-2.5 rounded-xl border border-border text-xs">
               <div><span className="text-text-muted block text-[10px]">Cost Price</span><span className="font-bold text-text-primary text-xs">{CURRENCY} {Number(selectedProduct.costPrice).toLocaleString()}</span></div>
               <div><span className="text-text-muted block text-[10px]">Stock</span><span className={`font-bold text-xs ${selectedProduct.stock > 0 ? 'text-success' : 'text-danger'}`}>{selectedProduct.stock}</span></div>
               
@@ -287,14 +279,14 @@ export default function Products() {
             {selectedProduct.description && (
               <div>
                 <span className="text-text-muted text-[10px] block mb-0.5">Description</span>
-                <p className="text-xs text-text-primary bg-gray-50 p-2 rounded-lg border border-border">{selectedProduct.description}</p>
+                <p className="text-xs text-text-primary bg-surface-hover p-2 rounded-lg border border-border">{selectedProduct.description}</p>
               </div>
             )}
             
             {selectedProduct.comments && (
               <div>
                 <span className="text-text-muted text-[10px] block mb-0.5">Comments</span>
-                <p className="text-xs text-text-primary bg-gray-50 p-2 rounded-lg border border-border">{selectedProduct.comments}</p>
+                <p className="text-xs text-text-primary bg-surface-hover p-2 rounded-lg border border-border">{selectedProduct.comments}</p>
               </div>
             )}
 
@@ -313,22 +305,22 @@ export default function Products() {
         <Modal title="Edit Product" onClose={() => setModal(null)}>
           <form onSubmit={handleEditSubmit} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2"><label className="block text-[11px] font-bold text-gray-600 uppercase mb-0.5">Model / Product Name</label><input required value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
-              <div className="col-span-2"><label className="block text-[11px] font-bold text-gray-600 uppercase mb-0.5">Category</label><select value={editForm.category} onChange={(e) => setEditForm({ ...editForm, category: e.target.value, stock: e.target.value === 'mobile' ? '1' : editForm.stock })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand">{CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></div>
-              <div><label className="block text-[11px] font-bold text-gray-600 uppercase mb-0.5">Cost ({CURRENCY})</label><input type="number" required value={editForm.costPrice} onChange={(e) => setEditForm({ ...editForm, costPrice: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
-              <div><label className="block text-[11px] font-bold text-gray-600 uppercase mb-0.5">Selling ({CURRENCY})</label><input type="number" required value={editForm.listedPrice} onChange={(e) => setEditForm({ ...editForm, listedPrice: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
-              <div><label className="block text-[11px] font-bold text-gray-600 uppercase mb-0.5">{editForm.category === 'perfume' ? 'Bottle Size' : 'Color'}</label><input value={editForm.color} onChange={(e) => setEditForm({ ...editForm, color: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" placeholder={editForm.category === 'perfume' ? 'e.g. 100ml' : 'e.g. Black'} /></div>
-              <div><label className="block text-[11px] font-bold text-gray-600 uppercase mb-0.5">Stock</label><input type="number" min="0" required value={editForm.category === 'mobile' ? '1' : editForm.stock} disabled={editForm.category === 'mobile'} onChange={(e) => setEditForm({ ...editForm, stock: e.target.value })} className={`w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand ${editForm.category === 'mobile' ? 'bg-gray-100 text-gray-400' : ''}`} /></div>
+              <div className="col-span-2"><label className="block text-[11px] font-bold text-text-secondary uppercase mb-0.5">Model / Product Name</label><input required value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
+              <div className="col-span-2"><label className="block text-[11px] font-bold text-text-secondary uppercase mb-0.5">Category</label><select value={editForm.category} onChange={(e) => setEditForm({ ...editForm, category: e.target.value, stock: e.target.value === 'mobile' ? '1' : editForm.stock })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand">{CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></div>
+              <div><label className="block text-[11px] font-bold text-text-secondary uppercase mb-0.5">Cost ({CURRENCY})</label><input type="number" required value={editForm.costPrice} onChange={(e) => setEditForm({ ...editForm, costPrice: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
+              <div><label className="block text-[11px] font-bold text-text-secondary uppercase mb-0.5">Selling ({CURRENCY})</label><input type="number" required value={editForm.listedPrice} onChange={(e) => setEditForm({ ...editForm, listedPrice: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
+              <div><label className="block text-[11px] font-bold text-text-secondary uppercase mb-0.5">{editForm.category === 'perfume' ? 'Bottle Size' : 'Color'}</label><input value={editForm.color} onChange={(e) => setEditForm({ ...editForm, color: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" placeholder={editForm.category === 'perfume' ? 'e.g. 100ml' : 'e.g. Black'} /></div>
+              <div><label className="block text-[11px] font-bold text-text-secondary uppercase mb-0.5">Stock</label><input type="number" min="0" required value={editForm.category === 'mobile' ? '1' : editForm.stock} disabled={editForm.category === 'mobile'} onChange={(e) => setEditForm({ ...editForm, stock: e.target.value })} className={`w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand ${editForm.category === 'mobile' ? 'bg-sand text-text-muted' : ''}`} /></div>
             </div>
 
             {editForm.category === 'mobile' && (
               <div className="border-t border-border pt-3">
                 <h4 className="text-[11px] font-bold text-brand uppercase mb-2">Supplier &amp; Purchase Info</h4>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="col-span-2"><label className="block text-[10px] font-bold text-gray-600 uppercase mb-0.5">Supplier Name</label><input value={editForm.supplierName} onChange={(e) => setEditForm({ ...editForm, supplierName: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
-                  <div><label className="block text-[10px] font-bold text-gray-600 uppercase mb-0.5">CNIC Number</label><input value={editForm.supplierCnic} onChange={(e) => setEditForm({ ...editForm, supplierCnic: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
-                  <div><label className="block text-[10px] font-bold text-gray-600 uppercase mb-0.5">Contact Number</label><input value={editForm.supplierContact} onChange={(e) => setEditForm({ ...editForm, supplierContact: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
-                  <div className="col-span-2"><label className="block text-[10px] font-bold text-gray-600 uppercase mb-0.5">Buy Date</label><input type="date" value={editForm.purchaseDate} onChange={(e) => setEditForm({ ...editForm, purchaseDate: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
+                  <div className="col-span-2"><label className="block text-[10px] font-bold text-text-secondary uppercase mb-0.5">Supplier Name</label><input value={editForm.supplierName} onChange={(e) => setEditForm({ ...editForm, supplierName: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
+                  <div><label className="block text-[10px] font-bold text-text-secondary uppercase mb-0.5">CNIC Number</label><input value={editForm.supplierCnic} onChange={(e) => setEditForm({ ...editForm, supplierCnic: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
+                  <div><label className="block text-[10px] font-bold text-text-secondary uppercase mb-0.5">Contact Number</label><input value={editForm.supplierContact} onChange={(e) => setEditForm({ ...editForm, supplierContact: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
+                  <div className="col-span-2"><label className="block text-[10px] font-bold text-text-secondary uppercase mb-0.5">Buy Date</label><input type="date" value={editForm.purchaseDate} onChange={(e) => setEditForm({ ...editForm, purchaseDate: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
                 </div>
               </div>
             )}
@@ -344,12 +336,12 @@ export default function Products() {
               </div>
             )}
 
-            <div><label className="block text-[11px] font-bold text-gray-600 uppercase mb-0.5">Description</label><textarea value={editForm.description} onChange={(e) => setEditForm({ ...editForm, description: e.target.value })} rows={2} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" placeholder="Full product description..." /></div>
-            <div><label className="block text-[11px] font-bold text-gray-600 uppercase mb-0.5">Comments if any!</label><textarea value={editForm.comments} onChange={(e) => setEditForm({ ...editForm, comments: e.target.value })} rows={1} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
+            <div><label className="block text-[11px] font-bold text-text-secondary uppercase mb-0.5">Description</label><textarea value={editForm.description} onChange={(e) => setEditForm({ ...editForm, description: e.target.value })} rows={2} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" placeholder="Full product description..." /></div>
+            <div><label className="block text-[11px] font-bold text-text-secondary uppercase mb-0.5">Comments if any!</label><textarea value={editForm.comments} onChange={(e) => setEditForm({ ...editForm, comments: e.target.value })} rows={1} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
 
             <div>
-              <label className="block text-[11px] font-bold text-gray-600 uppercase mb-0.5">Images (Max 6)</label>
-              <input type="file" multiple accept="image/*" onChange={(e) => setImageFiles(e.target.files)} className="block w-full text-xs text-gray-500 file:mr-3 file:rounded-xl file:border-0 file:bg-brand/10 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-brand hover:file:bg-brand/20" />
+              <label className="block text-[11px] font-bold text-text-secondary uppercase mb-0.5">Images (Max 6)</label>
+              <input type="file" multiple accept="image/*" onChange={(e) => setImageFiles(e.target.files)} className="block w-full text-xs text-text-muted file:mr-3 file:rounded-xl file:border-0 file:bg-brand/10 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-brand hover:file:bg-brand/20" />
               {editingProduct.images?.length > 0 && imageFiles.length === 0 && (
                 <div className="flex gap-2 mt-2 overflow-x-auto">
                   {editingProduct.images.map((img, i) => (<img key={i} src={img} alt="" className="h-10 w-10 rounded-lg object-cover border border-border" />))}
@@ -358,7 +350,7 @@ export default function Products() {
             </div>
 
             <div className="flex justify-end gap-3 pt-3 border-t border-border mt-4">
-              <button type="button" onClick={() => setModal('details')} className="rounded-xl border border-gray-300 px-4 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50">Back</button>
+              <button type="button" onClick={() => setModal('details')} className="rounded-xl border border-border px-4 py-1.5 text-xs font-bold text-text-primary hover:bg-surface-hover">Back</button>
               <button type="submit" disabled={saving} className="rounded-xl bg-brand px-5 py-1.5 text-xs font-bold text-white hover:bg-brand-hover">{saving ? 'Saving...' : 'Save Changes'}</button>
             </div>
           </form>
@@ -370,7 +362,7 @@ export default function Products() {
         <Modal title="Checkout Cart" onClose={() => setModal(null)}>
           <div className="space-y-3 mb-4">
             {cart.map(item => (
-              <div key={item.productId} className="flex items-center justify-between gap-2 bg-gray-50 p-2.5 rounded-lg border border-border">
+              <div key={item.productId} className="flex items-center justify-between gap-2 bg-surface-hover p-2.5 rounded-lg border border-border">
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-xs text-text-primary truncate">{item.productName}</p>
                   {item.category === 'mobile' && (
@@ -384,23 +376,23 @@ export default function Products() {
                 <div className="flex items-center gap-1.5 shrink-0">
                   <div className="flex flex-col items-center"><label className="text-[9px] text-text-muted font-bold mb-0.5">Qty</label><input type="number" min="1" value={item.quantity} onChange={(e) => updateCartQty(item.productId, e.target.value)} disabled={item.category === 'mobile'} className="w-12 rounded-lg border border-border px-1.5 py-1 text-center text-xs outline-none focus:border-brand" /></div>
                   <div className="flex flex-col items-center"><label className="text-[9px] text-text-muted font-bold mb-0.5">Price</label><input type="number" min="0" value={item.sellPrice} onChange={(e) => updateCartPrice(item.productId, e.target.value)} className="w-20 rounded-lg border border-border px-1.5 py-1 text-xs outline-none focus:border-brand" /></div>
-                  <button type="button" onClick={() => removeFromCart(item.productId)} className="mt-3.5 p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={() => removeFromCart(item.productId)} className="mt-3.5 p-1.5 text-danger hover:bg-danger/10 rounded-lg transition"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               </div>
             ))}
-            <div className="flex justify-between items-center bg-green-50 p-2.5 rounded-lg text-green-700 font-bold text-xs"><span>Cart Profit:</span><span>{CURRENCY} {cartProfit.toLocaleString()}</span></div>
+            <div className="flex justify-between items-center bg-success/10 p-2.5 rounded-lg text-success font-bold text-xs"><span>Cart Profit:</span><span>{CURRENCY} {cartProfit.toLocaleString()}</span></div>
           </div>
 
           <form onSubmit={handleCheckout} className="space-y-3 border-t border-border pt-3">
             <h4 className="font-bold text-xs text-text-primary uppercase tracking-wide">Customer Details</h4>
             <div className="grid grid-cols-2 gap-2.5">
-              <div><label className="block text-[10px] font-bold text-gray-600 uppercase mb-0.5">Name</label><input required value={sellForm.customerName} onChange={(e) => setSellForm({ ...sellForm, customerName: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
-              <div><label className="block text-[10px] font-bold text-gray-600 uppercase mb-0.5">Contact Number</label><input required value={sellForm.customerNumber} onChange={(e) => setSellForm({ ...sellForm, customerNumber: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
-              <div className="col-span-2"><label className="block text-[10px] font-bold text-gray-600 uppercase mb-0.5">CNIC Number</label><input value={sellForm.customerCnic} onChange={(e) => setSellForm({ ...sellForm, customerCnic: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" placeholder="Optional" /></div>
-              <div className="col-span-2"><label className="block text-[10px] font-bold text-gray-600 uppercase mb-0.5">Comments if any!</label><textarea value={sellForm.comments} onChange={(e) => setSellForm({ ...sellForm, comments: e.target.value })} rows={1} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" placeholder="Any note about this sale..." /></div>
+              <div><label className="block text-[10px] font-bold text-text-secondary uppercase mb-0.5">Name</label><input required value={sellForm.customerName} onChange={(e) => setSellForm({ ...sellForm, customerName: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
+              <div><label className="block text-[10px] font-bold text-text-secondary uppercase mb-0.5">Contact Number</label><input required value={sellForm.customerNumber} onChange={(e) => setSellForm({ ...sellForm, customerNumber: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" /></div>
+              <div className="col-span-2"><label className="block text-[10px] font-bold text-text-secondary uppercase mb-0.5">CNIC Number</label><input value={sellForm.customerCnic} onChange={(e) => setSellForm({ ...sellForm, customerCnic: e.target.value })} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" placeholder="Optional" /></div>
+              <div className="col-span-2"><label className="block text-[10px] font-bold text-text-secondary uppercase mb-0.5">Comments if any!</label><textarea value={sellForm.comments} onChange={(e) => setSellForm({ ...sellForm, comments: e.target.value })} rows={1} className="w-full rounded-xl border border-border px-3 py-1.5 text-xs outline-none focus:border-brand" placeholder="Any note about this sale..." /></div>
             </div>
             <div className="flex justify-end gap-2.5 pt-2 mt-1">
-              <button type="button" onClick={() => setModal(null)} className="rounded-xl border border-gray-300 px-4 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50">Cancel</button>
+              <button type="button" onClick={() => setModal(null)} className="rounded-xl border border-border px-4 py-1.5 text-xs font-bold text-text-primary hover:bg-surface-hover">Cancel</button>
               <button type="submit" disabled={saving || cart.length === 0} className="rounded-xl bg-brand px-5 py-1.5 text-xs font-bold text-white hover:bg-brand-hover w-full">{saving ? 'Processing...' : `Confirm Sale (${CURRENCY} ${cartTotal.toLocaleString()})`}</button>
             </div>
           </form>

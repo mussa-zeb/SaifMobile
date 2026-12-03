@@ -1,107 +1,48 @@
-import { motion } from 'framer-motion'
 import { MessageCircle, MapPin, Phone, Clock, ArrowUpRight } from 'lucide-react'
-import { WHATSAPP_NUMBER } from '../config'
+import PageHead from '../components/PageHead'
+import Seo from '../components/Seo'
+import { pageBody, pageWrap } from '../components/ui/styles'
+import { WHATSAPP_NUMBER, SHOP_NAME } from '../config'
+import { STORE } from '../content/store'
 
 export default function Contact() {
   return (
-    <div className="bg-base min-h-screen">
-      {/* Header */}
-      <section className="bg-white border-b border-border py-16 text-center px-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-          <h1 className="text-4xl sm:text-5xl font-black text-text-primary tracking-tight">Get in Touch</h1>
-          <p className="mt-4 text-lg text-text-secondary max-w-xl mx-auto">
-            Have a question about a product or need help? We're just a message or a visit away.
-          </p>
-        </motion.div>
-      </section>
+    <div className={pageWrap} data-theme="light">
+      <Seo title="Contact" description={`Visit ${SHOP_NAME} in ${STORE.address}, call us, or message us on WhatsApp.`} />
+      <PageHead eyebrow="Contact" title="Get in touch">
+        Have a question about a product or need help? We’re just a message or a visit away.
+      </PageHead>
 
-      {/* Main Content */}
-      <section className="py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-5 gap-10">
-            
-            {/* Contact Cards */}
-            <motion.div 
-              initial={{ opacity: 0, x: -20 }} 
-              animate={{ opacity: 1, x: 0 }} 
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="lg:col-span-2 space-y-4"
-            >
-              {WHATSAPP_NUMBER && (
-                <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer" className="group block bg-white p-6 rounded-2xl border border-border shadow-sm hover:shadow-md hover:border-brand/30 transition-all">
-                  <div className="flex items-center gap-4">
-                    <div className="h-14 w-14 rounded-full bg-[#25D366]/10 text-[#25D366] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                      <MessageCircle className="h-7 w-7" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-text-primary text-xl">WhatsApp</h3>
-                      <p className="text-sm text-text-secondary mt-1">Fastest way to reach us.</p>
-                    </div>
-                    <ArrowUpRight className="ml-auto h-5 w-5 text-brand opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </div>
-                </a>
-              )}
+      <div className={pageBody}>
+        <div className="grid gap-6 min-[980px]:grid-cols-[2fr_3fr]">
+          <div className="grid content-start gap-3.5 [&_small]:text-[.92rem] [&_small]:text-text-secondary [&_strong]:block [&_strong]:font-display [&_strong]:text-[1.1rem] [&_strong]:text-text-primary">
+            {WHATSAPP_NUMBER && (
+              <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer" className="relative flex items-center gap-4 rounded-[1.2rem] border border-border bg-surface p-5 transition duration-300 hover:-translate-y-0.5 hover:border-brand">
+                <span className="grid h-[3.2rem] w-[3.2rem] flex-none place-items-center rounded-full bg-[#25d366]/15 text-[#15994a]"><MessageCircle className="h-6 w-6" /></span>
+                <span><strong>WhatsApp</strong><small>Fastest way to reach us.</small></span>
+                <ArrowUpRight className="ml-auto h-5 w-5 text-text-muted" aria-hidden="true" />
+              </a>
+            )}
+            <a href={STORE.phoneHref} className="relative flex items-center gap-4 rounded-[1.2rem] border border-border bg-surface p-5 transition duration-300 hover:-translate-y-0.5 hover:border-brand">
+              <span className="grid h-[3.2rem] w-[3.2rem] flex-none place-items-center rounded-full bg-brand/10 text-brand"><Phone className="h-6 w-6" /></span>
+              <span><strong>Call us</strong><small>{STORE.phoneDisplay}</small></span>
+              <ArrowUpRight className="ml-auto h-5 w-5 text-text-muted" aria-hidden="true" />
+            </a>
+            <div className="relative flex items-center gap-4 rounded-[1.2rem] border border-border bg-surface p-5 transition duration-300">
+              <span className="grid h-[3.2rem] w-[3.2rem] flex-none place-items-center rounded-full bg-brand/10 text-brand"><Clock className="h-6 w-6" /></span>
+              <span><strong>Store hours</strong><small>{STORE.hours}</small></span>
+            </div>
+            <div className="relative flex items-center gap-4 rounded-[1.2rem] border border-border bg-surface p-5 transition duration-300">
+              <span className="grid h-[3.2rem] w-[3.2rem] flex-none place-items-center rounded-full bg-brand/10 text-brand"><MapPin className="h-6 w-6" /></span>
+              <span><strong>Location</strong><small>{STORE.address}</small></span>
+            </div>
+          </div>
 
-              <div className="bg-white p-6 rounded-2xl border border-border shadow-sm">
-                <div className="flex items-center gap-4">
-                  <div className="h-14 w-14 rounded-full bg-brand/10 text-brand flex items-center justify-center shrink-0">
-                    <Phone className="h-7 w-7" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-text-primary text-xl">Call Us</h3>
-                    <p className="text-sm text-text-secondary mt-1">+92 311 870 4231</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white p-6 rounded-2xl border border-border shadow-sm">
-                <div className="flex items-center gap-4">
-                  <div className="h-14 w-14 rounded-full bg-brand/10 text-brand flex items-center justify-center shrink-0">
-                    <Clock className="h-7 w-7" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-text-primary text-xl">Store Hours</h3>
-                    <p className="text-sm text-text-secondary mt-1">Mon – Sat: 8:00 AM – 6:00 PM</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white p-6 rounded-2xl border border-border shadow-sm">
-                <div className="flex items-center gap-4">
-                  <div className="h-14 w-14 rounded-full bg-brand/10 text-brand flex items-center justify-center shrink-0">
-                    <MapPin className="h-7 w-7" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-text-primary text-xl">Location</h3>
-                    <p className="text-sm text-text-secondary mt-1">Main Bazar, Bannu, KPK</p>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Map */}
-            <motion.div 
-              initial={{ opacity: 0, x: 20 }} 
-              animate={{ opacity: 1, x: 0 }} 
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="lg:col-span-3 bg-white p-2 rounded-2xl border border-border shadow-sm overflow-hidden h-[400px] lg:h-auto relative"
-            >
-              <iframe 
-                src="https://maps.google.com/maps?q=Saif%20Mobiles%20Bannu&t=&z=15&ie=UTF8&iwloc=&output=embed" 
-                width="100%" 
-                height="100%" 
-                style={{ border: 0 }} 
-                allowFullScreen="" 
-                loading="lazy" 
-                referrerPolicy="no-referrer-when-downgrade"
-                title="Saif Mobile Location"
-                className="absolute inset-0 rounded-xl"
-              ></iframe>
-            </motion.div>
-
+          <div className="min-h-[24rem] overflow-hidden rounded-[1.4rem] border border-border bg-[#e6dfd2]">
+            <iframe className="block h-full min-h-[24rem] w-full border-0" src={STORE.mapEmbed} title={`${SHOP_NAME} location map`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
           </div>
         </div>
-      </section>
+      </div>
     </div>
   )
 }

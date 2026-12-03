@@ -1,54 +1,57 @@
 import { Link } from 'react-router-dom'
-import { MessageCircle, ArrowUpRight } from 'lucide-react'
-import { WHATSAPP_NUMBER } from '../config'
+import { MessageCircle, ArrowUpRight, MapPin, Clock, Phone } from 'lucide-react'
+import { WHATSAPP_NUMBER, SHOP_NAME } from '../config'
+import { STORE } from '../content/store'
+import { PAD } from './ui/styles'
+
+const h4 = 'mb-4 font-sans text-xs font-bold uppercase tracking-[0.16em] text-text-light'
+const a = 'transition-colors hover:text-glow-soft'
 
 export default function Footer() {
   return (
-    <footer className="bg-dark text-gray-400 pt-16 pb-8 border-t border-dark-border mt-auto">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-10 lg:gap-8 mb-12">
-          
-          {/* Brand Col (Full width on mobile/tablet, 2 columns wide on desktop) */}
-          <div className="col-span-1 lg:col-span-2">
-            <Link to="/" className="flex items-center gap-2 mb-4">
-              <img src="/logo.png" alt="" className="h-10 w-auto object-contain  p-1" onError={(e) => (e.target.style.display = 'none')} />
-              <span className="text-xl font-black tracking-tight text-white">SAIF MOBILE</span>
-            </Link>
-            <p className="text-sm leading-relaxed mb-6 max-w-md">
-              Premium smartphones, exclusive perfumes, and high-end audio. Hand-picked. Verified. Delivered across Pakistan.
-            </p>
-            {WHATSAPP_NUMBER && (
-              <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-bold text-brand hover:text-white transition-colors">
-                <MessageCircle className="h-5 w-5" /> Chat on WhatsApp <ArrowUpRight className="h-4 w-4" />
-              </a>
-            )}
-          </div>
-
-          {/* Links Section: Side-by-side on mobile using grid-cols-2 */}
-          <div className="col-span-1 lg:col-span-2 grid grid-cols-2 gap-6 sm:gap-8">
-            {/* Explore Links */}
-            <div>
-              <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-5">Explore</h4>
-              <ul className="space-y-3">
-                {[['/shop', 'Shop All'], ['/about', 'About Us'], ['/contact', 'Contact Support']].map(([to, label]) => (
-                  <li key={to}><Link to={to} className="text-sm hover:text-brand transition-colors">{label}</Link></li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Customer Care Links */}
-            <div>
-              <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-5">Customer Care</h4>
-              <ul className="space-y-3">
-                <li><Link to="/faq" className="text-sm hover:text-brand transition-colors">FAQs</Link></li>
-                <li><Link to="/terms" className="text-sm hover:text-brand transition-colors">Terms of Service</Link></li>
-                <li><Link to="/privacy" className="text-sm hover:text-brand transition-colors">Privacy Policy</Link></li>
-              </ul>
-            </div>
-          </div>
-
+    <footer data-theme="dark" className={`relative z-[4] bg-dark pt-16 text-text-light-muted ${PAD}`}>
+      <div className="mx-auto grid max-w-[82rem] gap-10 lg:grid-cols-[1.6fr_1fr_1fr_1.3fr]">
+        <div>
+          <Link to="/" className="mb-4 inline-flex items-center gap-2.5 font-display text-xl font-extrabold text-text-light">
+            <img src="/logo.png" alt="" width="40" height="40" className="h-10 w-auto" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+            {SHOP_NAME}
+          </Link>
+          <p className="max-w-sm text-[0.92rem] leading-relaxed">Premium smartphones, exclusive perfumes, and high-end audio. Hand-picked. Verified. Delivered across Pakistan.</p>
+          {WHATSAPP_NUMBER && (
+            <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-[0.92rem] font-semibold text-glow-soft hover:text-white">
+              <MessageCircle className="h-5 w-5" /> Chat on WhatsApp <ArrowUpRight className="h-4 w-4" />
+            </a>
+          )}
         </div>
+        <div>
+          <h4 className={h4}>Explore</h4>
+          <ul className="grid gap-3 text-[0.92rem]">
+            <li><Link className={a} to="/shop">Shop all</Link></li>
+            <li><Link className={a} to="/favorites">Favorites</Link></li>
+            <li><Link className={a} to="/about">About us</Link></li>
+            <li><Link className={a} to="/contact">Contact</Link></li>
+          </ul>
+        </div>
+        <div>
+          <h4 className={h4}>Customer care</h4>
+          <ul className="grid gap-3 text-[0.92rem]">
+            <li><Link className={a} to="/faq">FAQs</Link></li>
+            <li><Link className={a} to="/terms">Terms of service</Link></li>
+            <li><Link className={a} to="/privacy">Privacy policy</Link></li>
+          </ul>
+        </div>
+        <div>
+          <h4 className={h4}>Visit</h4>
+          <ul className="grid gap-3 text-[0.92rem] [&_svg]:mt-1 [&_svg]:flex-none [&_svg]:text-glow-soft [&_li]:flex [&_li]:items-start [&_li]:gap-2.5">
+            <li><MapPin className="h-4 w-4" /> {STORE.address}</li>
+            <li><Clock className="h-4 w-4" /> {STORE.hours}</li>
+            <li><Phone className="h-4 w-4" /> <a className={a} href={STORE.phoneHref}>{STORE.phoneDisplay}</a></li>
+          </ul>
+        </div>
+      </div>
+      <div className="mx-auto mt-14 flex max-w-[82rem] flex-wrap justify-between gap-x-8 gap-y-2 border-t border-dark-border py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[0.8rem]">
+        <span>© {new Date().getFullYear()} {SHOP_NAME}. All rights reserved.</span>
+        <span>Bannu, Khyber Pakhtunkhwa</span>
       </div>
     </footer>
   )

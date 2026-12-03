@@ -15,7 +15,8 @@ function renderPdf(doc) {
   })
 }
 
-router.get('/', async (req, res, next) => {
+// Sales contain customer CNIC/phone and cost prices -> admin only.
+router.get('/', requireAdmin, async (req, res, next) => {
   try {
     const sales = await Sale.find().sort({ date: -1 }).lean()
     res.json(sales)
@@ -29,32 +30,49 @@ router.post('/checkout', requireAdmin, async (req, res, next) => {
     if (!customer || !customer.name || !customer.number) return res.status(400).json({ message: 'Customer name and contact required.' })
 
     const saleItems = []
-    for (const item of items) {
-      const product = await Product.findById(item.productId)
-      if (!product) return res.status(404).json({ message: `Product ${item.productName} not found.` })
-      const qty = Number(item.quantity) || 1
-      if (product.stock < qty) return res.status(400).json({ message: `Not enough stock for ${product.name}.` })
-
-      saleItems.push({
-        productId: product._id,
-        productName: product.name,
-        category: product.category,
-        imei1: product.imei1,
-        imei2: product.imei2,
-        ptaStatus: product.ptaStatus,
-        batteryHealth: product.batteryHealth,
-        color: product.color,
-        costPrice: product.costPrice,
-        sellPrice: Number(item.sellPrice) || product.listedPrice,
-        quantity: qty,
-        comments: item.comments || '',
-      })
-      product.stock -= qty
-      await product.save()
+    const decremented = [] // [{ id, qty }] so a failed checkout can be rolled back
+    const rollback = async () => {
+      for (const d of decremented) await Product.updateOne({ _id: d.id }, { $inc: { stock: d.qty } })
     }
+    try {
+      for (const item of items) {
+        const product = await Product.findById(item.productId)
+        if (!product) { await rollback(); return res.status(404).json({ message: `Product ${item.productName} not found.` }) }
+        const qty = Number(item.quantity) || 1
+        if (!Number.isInteger(qty) || qty < 1) { await rollback(); return res.status(400).json({ message: `Invalid quantity for ${product.name}.` }) }
+        if (product.stock < qty) { await rollback(); return res.status(400).json({ message: `Not enough stock for ${product.name}.` }) }
+
+        // Atomic decrement: two simultaneous sales can no longer oversell the same stock.
+        const updated = await Product.findOneAndUpdate(
+          { _id: product._id, stock: { $gte: qty } },
+          { $inc: { stock: -qty } },
+          { new: true }
+        )
+        if (!updated) { await rollback(); return res.status(400).json({ message: `Not enough stock for ${product.name}.` }) }
+        decremented.push({ id: product._id, qty })
+
+        saleItems.push({
+          productId: product._id,
+          productName: product.name,
+          category: product.category,
+          imei1: product.imei1,
+          imei2: product.imei2,
+          ptaStatus: product.ptaStatus,
+          batteryHealth: product.batteryHealth,
+          color: product.color,
+          costPrice: product.costPrice,
+          sellPrice: Number(item.sellPrice) || product.listedPrice,
+          quantity: qty,
+          comments: item.comments || '',
+        })
+      }
 
     const sale = await Sale.create({ items: saleItems, customer, comments: comments || '', date: date ? new Date(date) : new Date(), status: 'completed' })
     res.status(201).json({ message: 'Sale completed!', sale })
+    } catch (inner) {
+      await rollback().catch(() => {})
+      throw inner
+    }
   } catch (e) { next(e) }
 })
 

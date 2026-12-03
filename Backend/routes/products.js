@@ -1,12 +1,31 @@
 import { Router } from 'express'
 import multer from 'multer'
 import PDFDocument from 'pdfkit'
-import { requireAdmin } from '../middleware/auth.js'
+import { requireAdmin, isAdminRequest } from '../middleware/auth.js'
 import { uploadBuffer } from '../lib/cloudinary.js'
 import Product from '../models/Product.js'
 
 const router = Router()
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } })
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'])
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 6 },
+  fileFilter: (req, file, cb) => {
+    if (ALLOWED_IMAGE_TYPES.has(file.mimetype)) return cb(null, true)
+    const err = new Error('Only JPG, PNG, WebP, GIF or AVIF images are allowed.')
+    err.status = 400
+    cb(err)
+  },
+})
+
+// Fields a shopper may see. Cost price, supplier details, IMEI numbers,
+// purchase date and internal comments are admin-only.
+const PUBLIC_FIELDS = [
+  '_id', 'name', 'category', 'listedPrice', 'color', 'stock',
+  'ptaStatus', 'batteryHealth', 'description', 'image', 'images',
+  'createdAt', 'updatedAt',
+]
+const PUBLIC_PROJECTION = PUBLIC_FIELDS.join(' ')
 
 function parseBody(body) {
   const category = body.category
@@ -55,18 +74,23 @@ function renderPdf(doc) {
 router.get('/', async (req, res, next) => {
   try {
     const { category, search, inStock } = req.query
+    const admin = isAdminRequest(req)
     const filter = {}
     if (category && category !== 'all') filter.category = category
     if (inStock === 'true') filter.stock = { $gt: 0 }
     if (search) {
-      const rx = new RegExp(String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
-      filter.$or = [
-        { name: rx }, { color: rx }, { imei1: rx }, { imei2: rx },
-        { supplierName: rx }, { supplierCnic: rx }, { supplierContact: rx }, { ptaStatus: rx },
-      ]
+      const rx = new RegExp(String(search).slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
+      // Public visitors can only search public fields; admins keep full search.
+      filter.$or = admin
+        ? [
+            { name: rx }, { color: rx }, { imei1: rx }, { imei2: rx },
+            { supplierName: rx }, { supplierCnic: rx }, { supplierContact: rx }, { ptaStatus: rx },
+          ]
+        : [{ name: rx }, { color: rx }, { ptaStatus: rx }]
     }
-    const items = await Product.find(filter).sort({ purchaseDate: -1, createdAt: -1 }).lean()
-    res.json(items)
+    const query = Product.find(filter).sort({ purchaseDate: -1, createdAt: -1 })
+    if (!admin) query.select(PUBLIC_PROJECTION)
+    res.json(await query.lean())
   } catch (e) { next(e) }
 })
 
@@ -192,7 +216,9 @@ router.get('/export', requireAdmin, async (req, res, next) => {
 
 router.get('/:id', async (req, res, next) => {
   try {
-    const product = await Product.findById(req.params.id).lean()
+    const query = Product.findById(req.params.id)
+    if (!isAdminRequest(req)) query.select(PUBLIC_PROJECTION)
+    const product = await query.lean()
     if (!product) return res.status(404).json({ message: 'Product not found.' })
     res.json(product)
   } catch (e) { next(e) }
@@ -214,7 +240,7 @@ router.put('/:id', requireAdmin, upload.array('images', 6), async (req, res, nex
     const data = parseBody(req.body)
     const imageUrls = await handleImageUploads(req.files)
     if (imageUrls && imageUrls.length > 0) { data.images = imageUrls; data.image = imageUrls[0] }
-    const product = await Product.findByIdAndUpdate(req.params.id, data, { new: true })
+    const product = await Product.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true })
     if (!product) return res.status(404).json({ message: 'Product not found.' })
     res.json({ message: 'Product updated successfully!', product })
   } catch (e) { next(e) }

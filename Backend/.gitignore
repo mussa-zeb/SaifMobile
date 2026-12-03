@@ -4,3 +4,6 @@ node_modules/
 uploads/
 data.json
 .vercel
+.env
+.env.*
+!.env.example

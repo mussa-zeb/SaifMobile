@@ -2,16 +2,18 @@ import { Router } from 'express'
 import Product from '../models/Product.js'
 import Sale from '../models/Sale.js'
 import Purchase from '../models/Purchase.js'
+import { requireAdmin } from '../middleware/auth.js'
 
 const router = Router()
 const dayKey = (d) => new Date(d).toISOString().slice(0, 10)
 
-router.get('/', async (req, res, next) => {
+// Business financials -> admin only.
+router.get('/', requireAdmin, async (req, res, next) => {
   try {
     const range = req.query.range || '1w'
     
     const [products, rawSales, allPurchases] = await Promise.all([
-      Product.find().lean(),
+      Product.find().select('category stock').lean(), // only what the calculations use
       Sale.find().lean(),
       Purchase.find().lean(),
     ])

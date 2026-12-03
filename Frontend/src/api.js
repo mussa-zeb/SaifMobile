@@ -14,7 +14,7 @@ async function request(path, options = {}) {
   try {
     res = await fetch(API_URL + path, { ...options, headers })
   } catch (err) {
-    throw new Error('Network Error: Could not reach the backend server. It might be sleeping or offline. Please wait a moment and try again.')
+    throw new Error('Network Error: Could not reach the backend server. It might be sleeping or offline. Please wait a moment and try again.', { cause: err })
   }
 
   if (!res.ok) {
@@ -26,7 +26,7 @@ async function request(path, options = {}) {
     
     // REMOVED the forced window.location.href = '/admin/login' redirect here.
     // Now it just throws the error so the UI shows the alert without logging you out.
-    if (res.status === 401) {
+    if (res.status === 401 && path !== '/admin/login') {
       throw new Error('Unauthorized: Your admin token is invalid or missing. Please check your backend settings.')
     }
 
@@ -43,7 +43,7 @@ async function downloadPdf(path, filename) {
   try {
     res = await fetch(API_URL + path, { headers: { 'x-admin-token': getToken() } })
   } catch (err) {
-    throw new Error('Network Error: Could not connect to server to download the PDF.')
+    throw new Error('Network Error: Could not connect to server to download the PDF.', { cause: err })
   }
 
   if (!res.ok) {
